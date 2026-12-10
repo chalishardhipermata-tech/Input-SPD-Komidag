@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "SpdDocument": {
+      "title": "SpdDocument",
+      "description": "Dokumen Surat Perjalanan Dinas (SPT, SPPD, Rincian Biaya, dan Kuitansi) beserta status siklus hidup dan persetujuan Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nomorSurat": { "type": "string", "maxLength": 200 },
+        "bidangPembuat": { "type": "string", "maxLength": 120 },
+        "lembarKe": { "type": "string", "maxLength": 80 },
+        "kodeNo": { "type": "string", "maxLength": 80 },
+        "dasar": { "type": "string", "maxLength": 4000 },
+        "jenisPerjalanan": { "type": "string", "maxLength": 120 },
+        "dalamRangka": { "type": "string", "maxLength": 4000 },
+        "tujuan": { "type": "string", "maxLength": 1000 },
+        "tempatBerangkat": { "type": "string", "maxLength": 300 },
+        "tempatTujuanSingkat": { "type": "string", "maxLength": 300 },
+        "alatAngkutan": { "type": "string", "maxLength": 200 },
+        "tanggalMulai": { "type": "string", "maxLength": 40 },
+        "tanggalSelesai": { "type": "string", "maxLength": 40 },
+        "tanggalSurat": { "type": "string", "maxLength": 40 },
+        "skpd": { "type": "string", "maxLength": 300 },
+        "kodeRekening": { "type": "string", "maxLength": 120 },
+        "tahunAnggaran": { "type": "string", "maxLength": 20 },
+        "noKuitansi": { "type": "string", "maxLength": 120 },
+        "sudahTerimaDari": { "type": "string", "maxLength": 300 },
+        "subKegiatan": { "type": "string", "maxLength": 500 },
+        "kegiatan": { "type": "string", "maxLength": 500 },
+        "keteranganLain": { "type": "string", "maxLength": 1000 },
+        "penerimaKuitansiIndex": { "type": "number" },
+        "pengikut": { "type": "array", "description": "Daftar pengikut maksimal 50 entri" },
+        "pegawai": { "type": "array", "description": "Daftar pegawai pelaksana SPD dan rincian biayanya (maksimal 50 entri)" },
+        "signature": { "type": "object", "description": "Konfigurasi tanda tangan digital atau QR dokumen" },
+        "showSptFooterSignature": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByUserId": { "type": "string", "maxLength": 128 },
+        "createdByUsername": { "type": "string", "maxLength": 80 },
+        "docStatus": { "type": "string", "enum": ["Aktif", "Tidak Aktif"] },
+        "inactiveAt": { "type": "string", "maxLength": 64 },
+        "statusRequest": { "type": "object", "description": "Status pengajuan perubahan menjadi Tidak Aktif" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "nomorSurat",
+        "bidangPembuat",
+        "dasar",
+        "jenisPerjalanan",
+        "dalamRangka",
+        "tujuan",
+        "tanggalMulai",
+        "tanggalSelesai",
+        "tanggalSurat",
+        "pegawai",
+        "signature",
+        "ownerId",
+        "ownerName",
+        "docStatus",
+        "statusRequest",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun pengguna berbasis bidang kerja yang dikelola oleh Administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-z0-9._-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bidang": {
+          "type": "string",
+          "enum": [
+            "Sekretariat",
+            "Bidang Perdagangan",
+            "Bidang Promosi, Pengembangan Ekspor dan Kemetrologian",
+            "Bidang Koperasi dan Usaha Mikro"
+          ]
+        },
+        "googleEmail": { "type": "string", "maxLength": 128 },
+        "passwordSalt": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "passwordHash": { "type": "string", "minLength": 32, "maxLength": 256 },
+        "isActive": { "type": "boolean" },
+        "lastLoginAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "username",
+        "fullName",
+        "bidang",
+        "passwordSalt",
+        "passwordHash",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoogleAccess": {
+      "title": "GoogleAccess",
+      "description": "Pemetaan email Google terverifikasi ke bidang kerja aktif untuk otorisasi Firestore Security Rules.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bidang": {
+          "type": "string",
+          "enum": [
+            "Sekretariat",
+            "Bidang Perdagangan",
+            "Bidang Promosi, Pengembangan Ekspor dan Kemetrologian",
+            "Bidang Koperasi dan Usaha Mikro"
+          ]
+        },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "userId", "username", "fullName", "bidang", "isActive", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Daftar UID Administrator terverifikasi untuk akses penuh lintas bidang.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "PegawaiMaster": {
+      "title": "PegawaiMaster",
+      "description": "Data induk pegawai Komidag untuk pengisian otomatis formulir SPD.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "nip": { "type": "string", "maxLength": 80 },
+        "pangkatGol": { "type": "string", "maxLength": 120 },
+        "jabatan": { "type": "string", "maxLength": 250 },
+        "unitKerja": { "type": "string", "maxLength": 250 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nama", "nip", "pangkatGol", "jabatan", "updatedAt"]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Pengaturan kop surat, pejabat penandatangan, dan konfigurasi aplikasi.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "pemerintah": { "type": "string", "maxLength": 200 },
+        "dinasBaris1": { "type": "string", "maxLength": 200 },
+        "dinasBaris2": { "type": "string", "maxLength": 200 },
+        "alamat": { "type": "string", "maxLength": 300 },
+        "teleponFaksimile": { "type": "string", "maxLength": 200 },
+        "teleponFaksimileSppd": { "type": "string", "maxLength": 200 },
+        "lamanPosel": { "type": "string", "maxLength": 200 },
+        "kota": { "type": "string", "maxLength": 100 },
+        "kepalaJudulBaris1": { "type": "string", "maxLength": 200 },
+        "kepalaJudulBaris2": { "type": "string", "maxLength": 200 },
+        "kepalaJudulBaris3": { "type": "string", "maxLength": 200 },
+        "namaPejabat": { "type": "string", "maxLength": 200 },
+        "pangkatPejabat": { "type": "string", "maxLength": 200 },
+        "nipPejabat": { "type": "string", "maxLength": 120 },
+        "ppkJabatan": { "type": "string", "maxLength": 200 },
+        "namaPpk": { "type": "string", "maxLength": 200 },
+        "nipPpk": { "type": "string", "maxLength": 120 },
+        "namaKpa": { "type": "string", "maxLength": 200 },
+        "nipKpa": { "type": "string", "maxLength": 120 },
+        "namaPptk": { "type": "string", "maxLength": 200 },
+        "nipPptk": { "type": "string", "maxLength": 120 },
+        "skpdDefault": { "type": "string", "maxLength": 250 },
+        "kodeRekeningDefault": { "type": "string", "maxLength": 120 },
+        "subKegiatanDefault": { "type": "string", "maxLength": 300 },
+        "kegiatanDefault": { "type": "string", "maxLength": 300 },
+        "logoUrl": { "type": "string", "maxLength": 300000 },
+        "defaultSignature": { "type": "object" },
+        "pegawaiSeeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Catatan riwayat aktivitas dokumen dan pengelolaan akun secara permanen.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "documentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "documentName": { "type": "string", "maxLength": 300 },
+        "nomorSurat": { "type": "string", "maxLength": 200 },
+        "bidang": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "maxLength": 64 },
+        "requestedBy": { "type": "string", "maxLength": 120 },
+        "requestedAt": { "type": "string", "maxLength": 64 },
+        "statusBefore": { "type": "string", "enum": ["Aktif", "Tidak Aktif"] },
+        "statusAfter": { "type": "string", "enum": ["Aktif", "Tidak Aktif"] },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["USER", "ADMIN", "SYSTEM"] },
+        "actedAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "maxLength": 1000 }
+      },
+      "required": [
+        "id",
+        "documentId",
+        "documentName",
+        "nomorSurat",
+        "action",
+        "requestedBy",
+        "requestedAt",
+        "statusBefore",
+        "statusAfter",
+        "actorName",
+        "actorRole",
+        "actedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Notifikasi persetujuan atau penolakan status dokumen untuk pengguna bidang.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetUserId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "bidang": { "type": "string", "maxLength": 120 },
+        "documentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "nomorSurat": { "type": "string", "maxLength": 200 },
+        "documentTitle": { "type": "string", "maxLength": 300 },
+        "type": { "type": "string", "enum": ["approved", "rejected", "reactivated"] },
+        "message": { "type": "string", "maxLength": 500 },
+        "adminName": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "targetUserId",
+        "bidang",
+        "documentId",
+        "nomorSurat",
+        "documentTitle",
+        "type",
+        "message",
+        "adminName",
+        "createdAt",
+        "updatedAt",
+        "read"
+      ]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Konfigurasi internal keamanan Admin dan status migrasi database Firebase.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "adminUsername": { "type": "string", "maxLength": 80 },
+        "passwordSalt": { "type": "string", "maxLength": 128 },
+        "passwordHash": { "type": "string", "maxLength": 256 },
+        "migratedCount": { "type": "number" },
+        "migratedAt": { "type": "string", "maxLength": 64 },
+        "source": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "updatedAt"]
+    },
+    "DatabaseBackup": {
+      "title": "DatabaseBackup",
+      "description": "Snapshot cadangan berkala database Firestore untuk pemulihan sistem.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "totalDocuments": { "type": "number" },
+        "totalUsers": { "type": "number" },
+        "totalPegawai": { "type": "number" },
+        "note": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "createdBy", "totalDocuments", "totalUsers", "totalPegawai", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Dokumen penetapan Administrator berdasarkan Firebase Auth UID."
+    },
+    "/google_access/{emailKey}": {
+      "schema": { "$ref": "#/entities/GoogleAccess" },
+      "description": "Hak akses bidang berdasarkan email Google terverifikasi."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Daftar akun pengguna bidang dan hash kata sandi terenkripsi (khusus Admin)."
+    },
+    "/spd_documents/{docId}": {
+      "schema": { "$ref": "#/entities/SpdDocument" },
+      "description": "Koleksi utama seluruh dokumen SPD terpusat."
+    },
+    "/pegawai_master/{pegawaiId}": {
+      "schema": { "$ref": "#/entities/PegawaiMaster" },
+      "description": "Data master pegawai untuk formulir SPD."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Pengaturan kop surat, pejabat, dan status inisialisasi data pegawai."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Catatan audit log aktivitas perubahan status dan pengelolaan dokumen."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Notifikasi status pengajuan dokumen bagi tiap bidang."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Konfigurasi kredensial Admin terenkripsi dan status migrasi."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/DatabaseBackup" },
+      "description": "Riwayat metadata cadangan berkala database."
+    }
+  }
+}

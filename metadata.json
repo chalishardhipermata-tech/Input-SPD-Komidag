@@ -1,0 +1,8 @@
+{
+  "name": "Sistem Administrasi SPD - Pemkab Trenggalek",
+  "description": "Aplikasi administrasi Surat Tugas / Surat Perjalanan Dinas (SPD) Pemerintah Kabupaten Trenggalek dengan pratinjau cetak A4, tanda tangan digital, dan database Excel (.xlsx).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,567 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() >= 3 &&
+        request.auth.token.email.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidEmailKey(emailKey) {
+      return emailKey is string &&
+        emailKey.size() >= 3 &&
+        emailKey.size() <= 128 &&
+        emailKey.matches('^[a-z0-9_.+-]+@[a-z0-9-]+\\.[a-z0-9.-]+$');
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email.lower() == 'chalishardhipermata@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidBidang(bidang) {
+      return bidang in [
+        'Sekretariat',
+        'Bidang Perdagangan',
+        'Bidang Promosi, Pengembangan Ekspor dan Kemetrologian',
+        'Bidang Koperasi dan Usaha Mikro'
+      ];
+    }
+
+    function hasBidangAccess(bidang) {
+      return isVerifiedUser() &&
+        bidang is string &&
+        isValidBidang(bidang) &&
+        exists(/databases/$(database)/documents/google_access/$(request.auth.token.email.lower())) &&
+        get(/databases/$(database)/documents/google_access/$(request.auth.token.email.lower())).data.isActive == true &&
+        get(/databases/$(database)/documents/google_access/$(request.auth.token.email.lower())).data.bidang == bidang;
+    }
+
+    function hasAnyBidangAccess() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/google_access/$(request.auth.token.email.lower())) &&
+        get(/databases/$(database)/documents/google_access/$(request.auth.token.email.lower())).data.isActive == true;
+    }
+
+    function isValidOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidReqString(data, field, minLen, maxLen) {
+      return (field in data) && data[field] is string && data[field].size() >= minLen && data[field].size() <= maxLen;
+    }
+
+    function isValidSpdDocument(data, docId) {
+      return data.keys().hasAll([
+          'id', 'nomorSurat', 'bidangPembuat', 'dasar', 'jenisPerjalanan',
+          'dalamRangka', 'tujuan', 'tanggalMulai', 'tanggalSelesai', 'tanggalSurat',
+          'pegawai', 'signature', 'ownerId', 'ownerName', 'docStatus',
+          'statusRequest', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'nomorSurat', 'bidangPembuat', 'lembarKe', 'kodeNo', 'dasar',
+          'jenisPerjalanan', 'dalamRangka', 'tujuan', 'tempatBerangkat',
+          'tempatTujuanSingkat', 'alatAngkutan', 'tanggalMulai', 'tanggalSelesai',
+          'tanggalSurat', 'skpd', 'kodeRekening', 'tahunAnggaran', 'noKuitansi',
+          'sudahTerimaDari', 'subKegiatan', 'kegiatan', 'keteranganLain',
+          'penerimaKuitansiIndex', 'pengikut', 'pegawai', 'signature',
+          'showSptFooterSignature', 'ownerId', 'ownerName', 'createdByUserId',
+          'createdByUsername', 'docStatus', 'inactiveAt', 'statusRequest',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == docId &&
+        isValidId(data.id) &&
+        isValidReqString(data, 'nomorSurat', 0, 200) &&
+        (data.bidangPembuat is string && data.bidangPembuat.size() <= 120 && (data.bidangPembuat == '' || isValidBidang(data.bidangPembuat))) &&
+        isValidOptString(data, 'lembarKe', 80) &&
+        isValidOptString(data, 'kodeNo', 80) &&
+        isValidReqString(data, 'dasar', 0, 4000) &&
+        isValidReqString(data, 'jenisPerjalanan', 0, 120) &&
+        isValidReqString(data, 'dalamRangka', 0, 4000) &&
+        isValidReqString(data, 'tujuan', 0, 1000) &&
+        isValidOptString(data, 'tempatBerangkat', 300) &&
+        isValidOptString(data, 'tempatTujuanSingkat', 300) &&
+        isValidOptString(data, 'alatAngkutan', 200) &&
+        isValidReqString(data, 'tanggalMulai', 0, 40) &&
+        isValidReqString(data, 'tanggalSelesai', 0, 40) &&
+        isValidReqString(data, 'tanggalSurat', 0, 40) &&
+        isValidOptString(data, 'skpd', 300) &&
+        isValidOptString(data, 'kodeRekening', 120) &&
+        isValidOptString(data, 'tahunAnggaran', 20) &&
+        isValidOptString(data, 'noKuitansi', 120) &&
+        isValidOptString(data, 'sudahTerimaDari', 300) &&
+        isValidOptString(data, 'subKegiatan', 500) &&
+        isValidOptString(data, 'kegiatan', 500) &&
+        isValidOptString(data, 'keteranganLain', 1000) &&
+        (!('penerimaKuitansiIndex' in data) || (data.penerimaKuitansiIndex is number && data.penerimaKuitansiIndex >= 0 && data.penerimaKuitansiIndex <= 50)) &&
+        (!('pengikut' in data) || (data.pengikut is list && data.pengikut.size() <= 50 && (data.pengikut.size() == 0 || data.pengikut[0] is map))) &&
+        data.pegawai is list &&
+        data.pegawai.size() <= 50 &&
+        (data.pegawai.size() == 0 || data.pegawai[0] is map) &&
+        data.signature is map &&
+        data.signature.keys().hasOnly(['mode', 'imageDataUrl', 'signedBy', 'signedAt']) &&
+        (!('mode' in data.signature) || data.signature.mode in ['none', 'image', 'qr']) &&
+        isValidOptString(data.signature, 'imageDataUrl', 500000) &&
+        isValidOptString(data.signature, 'signedBy', 120) &&
+        isValidOptString(data.signature, 'signedAt', 64) &&
+        (!('showSptFooterSignature' in data) || data.showSptFooterSignature is bool) &&
+        isValidReqString(data, 'ownerId', 1, 128) &&
+        isValidReqString(data, 'ownerName', 1, 128) &&
+        isValidOptString(data, 'createdByUserId', 128) &&
+        isValidOptString(data, 'createdByUsername', 80) &&
+        data.docStatus in ['Aktif', 'Tidak Aktif'] &&
+        (!('inactiveAt' in data) || data.inactiveAt == null || (data.inactiveAt is string && data.inactiveAt.size() <= 64)) &&
+        data.statusRequest is map &&
+        data.statusRequest.keys().hasAll(['state']) &&
+        data.statusRequest.keys().hasOnly([
+          'state', 'requestedStatus', 'requestedBy', 'requestedById',
+          'requestedAt', 'requestReason', 'reviewedBy', 'reviewedAt', 'rejectionNote'
+        ]) &&
+        data.statusRequest.state in ['none', 'Menunggu Persetujuan Admin', 'Disetujui', 'Ditolak'] &&
+        (!('requestedStatus' in data.statusRequest) || data.statusRequest.requestedStatus in ['Aktif', 'Tidak Aktif']) &&
+        isValidOptString(data.statusRequest, 'requestedBy', 120) &&
+        isValidOptString(data.statusRequest, 'requestedById', 128) &&
+        isValidOptString(data.statusRequest, 'requestedAt', 64) &&
+        isValidOptString(data.statusRequest, 'requestReason', 500) &&
+        isValidOptString(data.statusRequest, 'reviewedBy', 120) &&
+        isValidOptString(data.statusRequest, 'reviewedAt', 64) &&
+        isValidOptString(data.statusRequest, 'rejectionNote', 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'id', 'username', 'fullName', 'bidang',
+          'passwordSalt', 'passwordHash', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'username', 'fullName', 'bidang', 'googleEmail',
+          'passwordSalt', 'passwordHash', 'isActive', 'lastLoginAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == userId &&
+        isValidId(data.id) &&
+        isValidReqString(data, 'username', 3, 40) &&
+        data.username.matches('^[a-z0-9._-]+$') &&
+        isValidReqString(data, 'fullName', 1, 120) &&
+        isValidBidang(data.bidang) &&
+        isValidOptString(data, 'googleEmail', 128) &&
+        isValidReqString(data, 'passwordSalt', 16, 128) &&
+        isValidReqString(data, 'passwordHash', 32, 256) &&
+        data.isActive is bool &&
+        (!('lastLoginAt' in data) || data.lastLoginAt == null || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGoogleAccess(data, emailKey) {
+      return data.keys().hasAll(['email', 'userId', 'username', 'fullName', 'bidang', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'userId', 'username', 'fullName', 'bidang', 'isActive', 'updatedAt']) &&
+        isValidEmailKey(emailKey) &&
+        data.email is string &&
+        data.email.lower() == emailKey &&
+        isValidReqString(data, 'userId', 1, 128) &&
+        isValidReqString(data, 'username', 3, 40) &&
+        isValidReqString(data, 'fullName', 1, 120) &&
+        isValidBidang(data.bidang) &&
+        data.isActive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        isValidId(data.uid) &&
+        isValidReqString(data, 'email', 3, 128) &&
+        isValidReqString(data, 'displayName', 1, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPegawaiMaster(data, pegawaiId) {
+      return data.keys().hasAll(['id', 'nama', 'nip', 'pangkatGol', 'jabatan', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'nama', 'nip', 'pangkatGol', 'jabatan', 'unitKerja', 'updatedAt']) &&
+        data.id == pegawaiId &&
+        isValidId(data.id) &&
+        isValidReqString(data, 'nama', 1, 200) &&
+        isValidReqString(data, 'nip', 0, 80) &&
+        isValidReqString(data, 'pangkatGol', 0, 120) &&
+        isValidReqString(data, 'jabatan', 0, 250) &&
+        isValidOptString(data, 'unitKerja', 250) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppSetting(data, settingId) {
+      return data.keys().hasAll(['key', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'key', 'pemerintah', 'dinasBaris1', 'dinasBaris2', 'alamat',
+          'teleponFaksimile', 'teleponFaksimileSppd', 'lamanPosel', 'kota',
+          'kepalaJudulBaris1', 'kepalaJudulBaris2', 'kepalaJudulBaris3',
+          'namaPejabat', 'pangkatPejabat', 'nipPejabat', 'ppkJabatan',
+          'namaPpk', 'nipPpk', 'namaKpa', 'nipKpa', 'namaPptk', 'nipPptk',
+          'skpdDefault', 'kodeRekeningDefault', 'subKegiatanDefault',
+          'kegiatanDefault', 'logoUrl', 'defaultSignature', 'pegawaiSeeded', 'updatedAt'
+        ]) &&
+        data.key == settingId &&
+        isValidReqString(data, 'key', 1, 64) &&
+        isValidOptString(data, 'pemerintah', 200) &&
+        isValidOptString(data, 'dinasBaris1', 200) &&
+        isValidOptString(data, 'dinasBaris2', 200) &&
+        isValidOptString(data, 'alamat', 300) &&
+        isValidOptString(data, 'teleponFaksimile', 200) &&
+        isValidOptString(data, 'teleponFaksimileSppd', 200) &&
+        isValidOptString(data, 'lamanPosel', 200) &&
+        isValidOptString(data, 'kota', 100) &&
+        isValidOptString(data, 'kepalaJudulBaris1', 200) &&
+        isValidOptString(data, 'kepalaJudulBaris2', 200) &&
+        isValidOptString(data, 'kepalaJudulBaris3', 200) &&
+        isValidOptString(data, 'namaPejabat', 200) &&
+        isValidOptString(data, 'pangkatPejabat', 200) &&
+        isValidOptString(data, 'nipPejabat', 120) &&
+        isValidOptString(data, 'ppkJabatan', 200) &&
+        isValidOptString(data, 'namaPpk', 200) &&
+        isValidOptString(data, 'nipPpk', 120) &&
+        isValidOptString(data, 'namaKpa', 200) &&
+        isValidOptString(data, 'nipKpa', 120) &&
+        isValidOptString(data, 'namaPptk', 200) &&
+        isValidOptString(data, 'nipPptk', 120) &&
+        isValidOptString(data, 'skpdDefault', 250) &&
+        isValidOptString(data, 'kodeRekeningDefault', 120) &&
+        isValidOptString(data, 'subKegiatanDefault', 300) &&
+        isValidOptString(data, 'kegiatanDefault', 300) &&
+        isValidOptString(data, 'logoUrl', 300000) &&
+        (!('defaultSignature' in data) || (
+          data.defaultSignature is map &&
+          data.defaultSignature.keys().hasOnly(['mode', 'imageDataUrl', 'signedBy', 'signedAt']) &&
+          (!('mode' in data.defaultSignature) || data.defaultSignature.mode in ['none', 'image', 'qr']) &&
+          isValidOptString(data.defaultSignature, 'imageDataUrl', 500000) &&
+          isValidOptString(data.defaultSignature, 'signedBy', 120) &&
+          isValidOptString(data.defaultSignature, 'signedAt', 64)
+        )) &&
+        (!('pegawaiSeeded' in data) || data.pegawaiSeeded is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll([
+          'id', 'documentId', 'documentName', 'nomorSurat', 'action',
+          'requestedBy', 'requestedAt', 'statusBefore', 'statusAfter',
+          'actorName', 'actorRole', 'actedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'documentId', 'documentName', 'nomorSurat', 'bidang', 'action',
+          'requestedBy', 'requestedAt', 'statusBefore', 'statusAfter',
+          'actorName', 'actorRole', 'actedAt', 'note'
+        ]) &&
+        data.id == logId &&
+        isValidId(data.id) &&
+        isValidReqString(data, 'documentId', 1, 128) &&
+        isValidReqString(data, 'documentName', 0, 300) &&
+        isValidReqString(data, 'nomorSurat', 0, 200) &&
+        isValidOptString(data, 'bidang', 120) &&
+        isValidReqString(data, 'action', 1, 64) &&
+        isValidReqString(data, 'requestedBy', 1, 120) &&
+        isValidReqString(data, 'requestedAt', 1, 64) &&
+        data.statusBefore in ['Aktif', 'Tidak Aktif'] &&
+        data.statusAfter in ['Aktif', 'Tidak Aktif'] &&
+        isValidReqString(data, 'actorName', 1, 120) &&
+        data.actorRole in ['USER', 'ADMIN', 'SYSTEM'] &&
+        isValidOptString(data, 'note', 1000) &&
+        data.actedAt is timestamp;
+    }
+
+    function isValidNotification(data, notifId) {
+      return data.keys().hasAll([
+          'id', 'targetUserId', 'bidang', 'documentId', 'nomorSurat',
+          'documentTitle', 'type', 'message', 'adminName', 'createdAt', 'updatedAt', 'read'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'targetUserId', 'bidang', 'documentId', 'nomorSurat',
+          'documentTitle', 'type', 'message', 'adminName', 'note', 'createdAt', 'updatedAt', 'read'
+        ]) &&
+        data.id == notifId &&
+        isValidId(data.id) &&
+        isValidReqString(data, 'targetUserId', 1, 128) &&
+        isValidReqString(data, 'bidang', 1, 120) &&
+        isValidReqString(data, 'documentId', 1, 128) &&
+        isValidReqString(data, 'nomorSurat', 0, 200) &&
+        isValidReqString(data, 'documentTitle', 0, 300) &&
+        data.type in ['approved', 'rejected', 'reactivated'] &&
+        isValidReqString(data, 'message', 1, 500) &&
+        isValidReqString(data, 'adminName', 1, 120) &&
+        isValidOptString(data, 'note', 500) &&
+        data.read is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSystemConfig(data, configId) {
+      return data.keys().hasAll(['key', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'key', 'adminUsername', 'passwordSalt', 'passwordHash',
+          'migratedCount', 'migratedAt', 'source', 'updatedAt'
+        ]) &&
+        data.key == configId &&
+        isValidReqString(data, 'key', 1, 64) &&
+        isValidOptString(data, 'adminUsername', 80) &&
+        isValidOptString(data, 'passwordSalt', 128) &&
+        isValidOptString(data, 'passwordHash', 256) &&
+        (!('migratedCount' in data) || (data.migratedCount is number && data.migratedCount >= 0)) &&
+        isValidOptString(data, 'migratedAt', 64) &&
+        isValidOptString(data, 'source', 120) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBackup(data, backupId) {
+      return data.keys().hasAll(['id', 'createdBy', 'totalDocuments', 'totalUsers', 'totalPegawai', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'createdBy', 'totalDocuments', 'totalUsers', 'totalPegawai', 'note', 'createdAt']) &&
+        data.id == backupId &&
+        isValidId(data.id) &&
+        isValidReqString(data, 'createdBy', 1, 128) &&
+        data.totalDocuments is number && data.totalDocuments >= 0 &&
+        data.totalUsers is number && data.totalUsers >= 0 &&
+        data.totalPegawai is number && data.totalPegawai >= 0 &&
+        isValidOptString(data, 'note', 500) &&
+        data.createdAt is timestamp;
+    }
+
+    // Connection test helper document (read-only)
+    match /test/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+    }
+
+    // Admin registry
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(uid) &&
+        isValidAdminRole(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(uid) &&
+        isValidAdminRole(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Email-to-bidang access mapping (each verified Google user can only read their own doc)
+    match /google_access/{emailKey} {
+      allow get: if isAdmin() || (isVerifiedUser() && request.auth.token.email.lower() == emailKey);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidEmailKey(emailKey) &&
+        isValidGoogleAccess(incoming(), emailKey) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidEmailKey(emailKey) &&
+        isValidGoogleAccess(incoming(), emailKey) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'username', 'fullName', 'bidang', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidEmailKey(emailKey);
+    }
+
+    // User accounts with hashed passwords (Admin-only to protect PII & password hashes)
+    match /users/{userId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'fullName', 'bidang', 'googleEmail',
+          'passwordSalt', 'passwordHash', 'isActive', 'lastLoginAt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // SPD documents (centralized storage with strict per-bidang & admin isolation)
+    match /spd_documents/{docId} {
+      allow get: if isAdmin() || (isVerifiedUser() && hasBidangAccess(existing().bidangPembuat));
+      allow list: if isAdmin() || (isVerifiedUser() && hasBidangAccess(resource.data.bidangPembuat));
+      allow create: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidSpdDocument(incoming(), docId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            hasBidangAccess(incoming().bidangPembuat) &&
+            incoming().docStatus == 'Aktif' &&
+            incoming().statusRequest.state == 'none'
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(docId) &&
+        isValidSpdDocument(incoming(), docId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            hasBidangAccess(existing().bidangPembuat) &&
+            existing().docStatus == 'Aktif' &&
+            incoming().bidangPembuat == existing().bidangPembuat &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().docStatus == 'Aktif' && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'nomorSurat', 'lembarKe', 'kodeNo', 'dasar', 'jenisPerjalanan',
+                'dalamRangka', 'tujuan', 'tempatBerangkat', 'tempatTujuanSingkat',
+                'alatAngkutan', 'tanggalMulai', 'tanggalSelesai', 'tanggalSurat',
+                'skpd', 'kodeRekening', 'tahunAnggaran', 'noKuitansi',
+                'sudahTerimaDari', 'subKegiatan', 'kegiatan', 'keteranganLain',
+                'penerimaKuitansiIndex', 'pengikut', 'pegawai', 'signature',
+                'showSptFooterSignature', 'updatedAt'
+              ]) ||
+              (
+                incoming().statusRequest.state == 'Menunggu Persetujuan Admin' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['statusRequest', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // Master Pegawai
+    match /pegawai_master/{pegawaiId} {
+      allow get: if isAdmin() || hasAnyBidangAccess();
+      allow list: if isAdmin() || hasAnyBidangAccess();
+      allow create: if isAdmin() &&
+        isValidId(pegawaiId) &&
+        isValidPegawaiMaster(incoming(), pegawaiId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(pegawaiId) &&
+        isValidPegawaiMaster(incoming(), pegawaiId) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nama', 'nip', 'pangkatGol', 'jabatan', 'unitKerja', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(pegawaiId);
+    }
+
+    // App Settings (kop_settings readable by active users; pejabat fields editable by active users)
+    match /app_settings/{settingId} {
+      allow get: if isAdmin() || (settingId == 'kop_settings' && hasAnyBidangAccess());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidAppSetting(incoming(), settingId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidAppSetting(incoming(), settingId) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            settingId == 'kop_settings' &&
+            hasAnyBidangAccess() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ppkJabatan', 'namaPpk', 'nipPpk', 'namaKpa', 'nipKpa',
+              'namaPptk', 'nipPptk', 'namaPejabat', 'pangkatPejabat', 'nipPejabat', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // Audit Logs (Append-only)
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming(), logId) &&
+        incoming().actedAt == request.time && (
+          isAdmin() || (
+            incoming().actorRole == 'USER' &&
+            hasBidangAccess(incoming().bidang)
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    // Notifications per Bidang
+    match /notifications/{notifId} {
+      allow get: if isAdmin() || (isVerifiedUser() && hasBidangAccess(existing().bidang));
+      allow list: if isAdmin() || (isVerifiedUser() && hasBidangAccess(resource.data.bidang));
+      allow create: if isAdmin() &&
+        isValidId(notifId) &&
+        isValidNotification(incoming(), notifId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(notifId) &&
+        isValidNotification(incoming(), notifId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            hasBidangAccess(existing().bidang) &&
+            incoming().read == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    // System Config (Admin-only)
+    match /system_config/{configId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(configId) &&
+        isValidSystemConfig(incoming(), configId) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // Backups metadata (Admin-only)
+    match /backups/{backupId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(backupId) &&
+        isValidBackup(incoming(), backupId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(backupId);
+    }
+  }
+}

@@ -1,0 +1,267 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-doc: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f6f8fa;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-doc {
+  font-family: var(--font-doc);
+}
+
+/* Landing Screen Modern Government Animations (GPU-accelerated: transform & opacity) */
+@keyframes spd-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes spd-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.035);
+  }
+}
+
+@keyframes spd-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 10px, 0) scale(0.97);
+  }
+}
+
+@keyframes spd-hero-reveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes spd-fade-slide-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes spd-fade-slide-down {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes spd-light-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  25% {
+    opacity: 0.45;
+  }
+  75% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes spd-modal-backdrop {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes spd-modal-panel {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.spd-animate-gradient-light {
+  background: linear-gradient(120deg, #ffffff 0%, #f3f8f6 50%, #ffffff 100%);
+  background-size: 200% 200%;
+  animation: spd-gradient-shift 16s ease-in-out infinite;
+}
+
+.spd-animate-gradient-dark {
+  background: linear-gradient(125deg, #0c3629 0%, #114736 45%, #092b20 100%);
+  background-size: 200% 200%;
+  animation: spd-gradient-shift 14s ease-in-out infinite;
+}
+
+.spd-animate-float-slow {
+  animation: spd-float-slow 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+.spd-animate-float-reverse {
+  animation: spd-float-reverse 15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.spd-animate-hero {
+  animation: spd-hero-reveal 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.spd-animate-fade-up {
+  animation: spd-fade-slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.spd-animate-fade-down {
+  animation: spd-fade-slide-down 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.spd-animate-sweep {
+  animation: spd-light-sweep 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+  will-change: transform, opacity;
+}
+
+.spd-animate-modal-backdrop {
+  animation: spd-modal-backdrop 0.22s ease-out both;
+}
+
+.spd-animate-modal-panel {
+  animation: spd-modal-panel 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Official A4 Document Sheet */
+.spd-a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: var(--font-doc);
+  padding: 13mm 19mm 18mm 19mm;
+  box-sizing: border-box;
+  line-height: 1.35;
+}
+
+.spd-kop-divider {
+  border-top: 1.25px solid #000000;
+  border-bottom: 3.25px solid #000000;
+  height: 2.5px;
+  width: 100%;
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+.spd-employee-block {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.spd-ttd-block {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-container {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 210mm !important;
+    max-width: none !important;
+  }
+
+  .spd-a4-sheet {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+}
